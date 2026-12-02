@@ -49,6 +49,7 @@ export default function Whiteboard() {
   const spacePressed = useRef(false);
   const panning = useRef<{ startX: number; startY: number; panX: number; panY: number } | null>(null);
   const cursors = useRef<Map<string, { x: number; y: number; color: string; name: string }>>(new Map());
+  const pointer = useRef<{ x: number; y: number; inside: boolean }>({ x: 0, y: 0, inside: false });
   const raf = useRef<number>(0);
   const spatial = useRef(new SpatialIndex(1000));
   const orderMap = useRef<Map<string, number>>(new Map());
@@ -264,6 +265,27 @@ export default function Whiteboard() {
 
       ctx.restore();
 
+      // Brush outline. A light outer ring plus a dark inner ring keeps it
+      // visible on both light and dark parts of the board.
+      const p = pointer.current;
+      if (p.inside) {
+        const radius = Math.max(4, widthRef.current / 2);
+        const eraser = toolRef.current === 'eraser';
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+        ctx.setLineDash(eraser ? [3, 3] : []);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       for (const [id, c] of cursors.current) {
         if (id === userIdRef.current) continue;
         const sx = c.x * vp.scale + vp.panX;
@@ -334,6 +356,7 @@ export default function Whiteboard() {
     const rect = canvas.getBoundingClientRect();
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top;
+    pointer.current = { x: sx, y: sy, inside: true };
     if (e.button === 1 || spacePressed.current || e.button === 2) {
       panning.current = { startX: sx, startY: sy, panX: viewport.current.panX, panY: viewport.current.panY };
       canvas.setPointerCapture(e.pointerId);
@@ -370,6 +393,7 @@ export default function Whiteboard() {
     const rect = canvas.getBoundingClientRect();
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top;
+    pointer.current = { x: sx, y: sy, inside: true };
     const wpt = screenToWorld(sx, sy);
     const ws = wsRef.current;
     if (ws && ws.readyState === 1 && Math.random() < 0.25) {
@@ -446,6 +470,16 @@ export default function Whiteboard() {
     vp.scale = newScale;
   };
 
+  const onPointerEnter = (e: React.PointerEvent) => {
+    const canvas = canvasRef.current!;
+    const rect = canvas.getBoundingClientRect();
+    pointer.current = { x: e.clientX - rect.left, y: e.clientY - rect.top, inside: true };
+  };
+
+  const onPointerLeave = () => {
+    pointer.current.inside = false;
+  };
+
   const clearBoard = () => {
     const ws = wsRef.current;
     if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'clear' }));
@@ -470,11 +504,13 @@ export default function Whiteboard() {
       </div>
       <canvas
         ref={canvasRef}
-        style={{ flex: 1, width: '100%', touchAction: 'none', cursor: 'crosshair', background: '#fff' }}
+        style={{ flex: 1, width: '100%', touchAction: 'none', cursor: 'none', background: '#fff' }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={onPointerLeave}
         onWheel={onWheel}
         onContextMenu={(e) => e.preventDefault()}
       />
