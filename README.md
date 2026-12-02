@@ -36,7 +36,20 @@ To build: `npm run build`.
 
 Run the server integration test (server must be running): `npm test -w server`. It verifies stroke streaming, user lists, and that only an admin can clear the board.
 
-## Keeping a free Render backend warm
+## Deploy on Vercel (services)
+
+The repo is configured for Vercel Services in `vercel.json`:
+
+- `client` — Vite frontend at `/`
+- `server` — Express + `ws` backend at `/ws` and `/health`
+
+Import the GitHub repo into Vercel and deploy. No `VITE_WS_URL` is needed for this setup because the client connects to the same origin at `/ws`. If you previously set `VITE_WS_URL` in Vercel, remove it so the services routing is used.
+
+Set `ADMIN_TOKEN` in Vercel if you want a custom admin token.
+
+> Vercel keeps each WebSocket connection on one Function instance. The current server stores rooms in memory, so multi-instance deployments need external shared state (for example Redis pub/sub). For a single-instance demo it works as-is.
+
+## Keeping a free Render backend warm (optional)
 
 Render's free web services spin down after inactivity. This repo includes `.github/workflows/keep-alive.yml`, which pings `/health` every 10 minutes via GitHub Actions.
 

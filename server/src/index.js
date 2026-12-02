@@ -171,7 +171,13 @@ wss.on('connection', (ws, req) => {
   });
 });
 
-server.listen(PORT, () => {
-  console.log(`Whitebroad server listening on http://localhost:${PORT}`);
-  console.log(`Admin token: ${ADMIN_TOKEN}`);
-});
+// On Vercel the exported server is mounted by the Express framework; locally we
+// bind a port so `npm run dev -w server` keeps working.
+if (!process.env.VERCEL) {
+  server.listen(PORT, () => {
+    console.log(`Whitebroad server listening on http://localhost:${PORT}`);
+    console.log(`Admin token: ${ADMIN_TOKEN}`);
+  });
+}
+
+export default server;
