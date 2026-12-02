@@ -76,7 +76,14 @@ export default function Whiteboard() {
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const host = window.location.host;
     const configured = import.meta.env.VITE_WS_URL;
-    const base = configured ? configured.replace(/\/$/, '') : `${proto}//${host}`;
+    let base = `${proto}//${host}`;
+    if (configured) {
+      const b = configured.replace(/\/+$/, '');
+      if (b.startsWith('https://')) base = `wss://${b.slice(8)}`;
+      else if (b.startsWith('http://')) base = `ws://${b.slice(7)}`;
+      else if (b.startsWith('wss://') || b.startsWith('ws://')) base = b;
+      else base = b;
+    }
     const ws = new WebSocket(`${base}/ws?room=${encodeURIComponent(room)}`);
     wsRef.current = ws;
 
