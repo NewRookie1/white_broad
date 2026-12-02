@@ -1,0 +1,45 @@
+# Whitebroad
+
+A real-time collaborative whiteboard where everyone can draw at the same time, strokes may overlap, and the board is effectively infinite (pan / zoom).
+
+## Features
+
+- Simultaneous freehand drawing from multiple users with per-user colors and live cursors
+- Overlapping strokes are preserved in draw order (no turn-taking)
+- Infinite pan / zoom canvas with a spatial hash index + viewport culling so a very large board stays responsive
+- Pen and eraser tools, color picker, brush width
+- Multiple rooms (`?room=...`)
+- **Admin-only "Clear all"** button. Admin access is granted with a token:
+  - open `http://localhost:5173/?admin=admin-secret`
+  - the token is verified by the server; non-admins cannot clear the board
+
+## Stack
+
+- Client: React + TypeScript + Vite + Canvas 2D
+- Server: Node.js + Express + `ws`
+- Transport: WebSocket (`/ws`), JSON messages
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+- Client: http://localhost:5173
+- Server: http://localhost:3001
+- Health check: http://localhost:3001/health
+
+Set a custom admin token with `ADMIN_TOKEN=my-secret npm run dev -w server` (on Windows cmd: `set "ADMIN_TOKEN=my-secret" && npm run dev -w server`), then open `?admin=my-secret`.
+
+To build: `npm run build`.
+
+Run the server integration test (server must be running): `npm test -w server`. It verifies stroke streaming, user lists, and that only an admin can clear the board.
+
+## Protocol
+
+Client → server: `join`, `stroke:start`, `stroke:points`, `stroke:end`, `cursor`, `clear` (admin only).
+
+Server → client: `init`, `user:join`, `user:leave`, `stroke:start`, `stroke:points`, `stroke:end`, `cursor`, `clear`.
+
+The server is authoritative for stroke storage; clients render optimistically and reconcile via the same message stream.
