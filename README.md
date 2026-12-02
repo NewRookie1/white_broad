@@ -36,6 +36,16 @@ To build: `npm run build`.
 
 Run the server integration test (server must be running): `npm test -w server`. It verifies stroke streaming, user lists, and that only an admin can clear the board.
 
+## Keeping a free Render backend warm
+
+Render's free web services spin down after inactivity. This repo includes `.github/workflows/keep-alive.yml`, which pings `/health` every 10 minutes via GitHub Actions.
+
+To enable it:
+1. In GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **Variables**, add `RENDER_URL` = `https://your-app.onrender.com` (no path, no trailing slash).
+2. The workflow runs automatically; you can also trigger it manually from the Actions tab.
+
+Notes: GitHub may delay scheduled runs during busy periods, so this is best-effort, not a guarantee. Check Render/GitHub terms before relying on pings for production. For real deployments, use a paid always-on tier or an always-free host.
+
 ## Protocol
 
 Client → server: `join`, `stroke:start`, `stroke:points`, `stroke:end`, `cursor`, `clear` (admin only).

@@ -75,7 +75,9 @@ export default function Whiteboard() {
     const adminToken = params.get('admin') || undefined;
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const host = window.location.host;
-    const ws = new WebSocket(`${proto}//${host}/ws?room=${encodeURIComponent(room)}`);
+    const configured = import.meta.env.VITE_WS_URL;
+    const base = configured ? configured.replace(/\/$/, '') : `${proto}//${host}`;
+    const ws = new WebSocket(`${base}/ws?room=${encodeURIComponent(room)}`);
     wsRef.current = ws;
 
     ws.onopen = () => {
