@@ -43,6 +43,7 @@ Render's free web services spin down after inactivity. This repo includes `.gith
 To enable it:
 1. In GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **Variables**, add `RENDER_URL` = `https://your-app.onrender.com` (no path, no trailing slash).
 2. The workflow runs automatically; you can also trigger it manually from the Actions tab.
+3. Alternatively run the tiny local loop with `set "RENDER_URL=https://your-app.onrender.com" && npm run keep-alive` (only while your machine stays on).
 
 Notes: GitHub may delay scheduled runs during busy periods, so this is best-effort, not a guarantee. Check Render/GitHub terms before relying on pings for production. For real deployments, use a paid always-on tier or an always-free host.
 
