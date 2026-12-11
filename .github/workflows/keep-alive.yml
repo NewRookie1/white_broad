@@ -1,23 +1,49 @@
 name: Keep Render awake
 
+# Render's free web services spin down after ~15 minutes of inactivity.
+# Pinging /health every 10 minutes counts as inbound traffic and keeps
+# https://white-broad.onrender.com awake. GitHub may delay scheduled runs
+# under load, so this is best-effort, not a guarantee.
 on:
   schedule:
-    # GitHub cron is UTC. Ping every 10 minutes so the free Render service
-    # does not spin down after its inactivity window.
     - cron: '*/10 * * * *'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Ping health endpoint
         env:
-          RENDER_URL: ${{ vars.RENDER_URL }}
+          # Optional override: set a repo variable RENDER_URL to point this
+          # workflow at a different service. Defaults to white-broad.
+          RENDER_URL: ${{ vars.RENDER_URL || 'https://white-broad.onrender.com' }}
         run: |
-          if [ -z "$RENDER_URL" ]; then
-            echo "Set a GitHub repository variable named RENDER_URL (e.g. https://your-app.onrender.com)"
-            exit 1
-          fi
-          curl -fsS --max-time 20 "$RENDER_URL/health" || curl -fsS --max-time 20 "$RENDER_URL"
-          echo "Pinged $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+          # Trim trailing slashes, then make sure we hit /health (not /,
+          # which this API-only service does not serve).
+          while [ "${RENDER_URL##*/}" = "" ]; do RENDER_URL="${RENDER_URL%/}"; done
+          case "$RENDER_URL" in
+            */health) HEALTH_URL="$RENDER_URL" ;;
+            *)        HEALTH_URL="$RENDER_URL/health" ;;
+          esac
+          echo "Pinging $HEALTH_URL"
+
+          # A spun-down service takes ~50s to wake and answers 503 (or the
+          # connection times out) meanwhile, so retry instead of failing on
+          # the first attempt. Fail only if it never comes up.
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl -sS -o /tmp/body.txt -w '%{http_code}' --max-time 60 "$HEALTH_URL" || echo 000)
+            echo "attempt $attempt: HTTP $code $(cat /tmp/body.txt 2>/dev/null)"
+            if [ "$code" = "200" ]; then
+              echo "Pinged $(date -u +'%Y-%m-%dT%H:%M:%SZ') - service is awake."
+              exit 0
+            fi
+            sleep 10
+          done
+
+          echo "::warning::Service did not return 200 after retries; next scheduled run will try again."
+          exit 1

@@ -51,12 +51,9 @@ Set `ADMIN_TOKEN` in Vercel if you want a custom admin token.
 
 ## Keeping a free Render backend warm (optional)
 
-Render's free web services spin down after inactivity. This repo includes `.github/workflows/keep-alive.yml`, which pings `/health` every 10 minutes via GitHub Actions.
+Render's free web services spin down after ~15 minutes of inactivity. This repo includes `.github/workflows/keep-alive.yml`, which pings `/health` every 10 minutes via GitHub Actions so [white-broad.onrender.com](https://white-broad.onrender.com/) stays awake.
 
-To enable it:
-1. In GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **Variables**, add `RENDER_URL` = `https://your-app.onrender.com` (no path, no trailing slash).
-2. The workflow runs automatically; you can also trigger it manually from the Actions tab.
-3. Alternatively run the tiny local loop with `set "RENDER_URL=https://your-app.onrender.com" && npm run keep-alive` (only while your machine stays on).
+No setup is needed — the workflow defaults to `https://white-broad.onrender.com`. To point it at a different service, set a GitHub repo variable (`Settings` → **Secrets and variables** → **Actions** → **Variables**): `RENDER_URL` = `https://your-app.onrender.com` (no path, no trailing slash). You can also trigger it manually from the Actions tab (**Run workflow**). Alternatively, run the tiny local loop with `npm run keep-alive` (defaults to the same URL; only while your machine stays on).
 
 Notes: GitHub may delay scheduled runs during busy periods, so this is best-effort, not a guarantee. Check Render/GitHub terms before relying on pings for production. For real deployments, use a paid always-on tier or an always-free host.
 
